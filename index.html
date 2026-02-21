@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorador AR: Partes de la Computadora</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root { --primary: #2563eb; --secondary: #1e293b; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: #f8fafc; margin: 0; }
+        model-viewer { width: 100%; height: 50vh; background-color: #f1f5f9; }
+        .glass-panel { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-top: 1px solid rgba(0,0,0,0.05); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body>
+
+    <!-- VISTA PARA COMPUTADORA -->
+    <div id="pc-view" class="hidden min-h-screen flex flex-col items-center justify-center p-6 text-center bg-slate-50">
+        <div class="max-w-2xl bg-white rounded-3xl shadow-2xl p-8 border border-slate-100">
+            <div class="bg-blue-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-200">
+                <i data-lucide="cpu" class="text-white w-10 h-10"></i>
+            </div>
+            <h1 class="text-4xl font-extrabold text-slate-800 mb-4 tracking-tight">Hardware en Realidad Aumentada</h1>
+            
+            <!-- ALERTA DE ARCHIVO LOCAL -->
+            <div id="local-file-warning" class="hidden mb-8 p-4 bg-amber-50 border-l-4 border-amber-400 text-amber-800 text-left rounded-r-xl">
+                <div class="flex items-center mb-2">
+                    <i data-lucide="alert-triangle" class="mr-2 w-5 h-5"></i>
+                    <span class="font-bold">¡Atención! Ejecución Local Detectada</span>
+                </div>
+                <p class="text-sm">Has abierto el archivo directamente desde tu disco duro. El código QR no funcionará en tu celular así. Para que funcione debes:</p>
+                <ul class="list-disc ml-5 mt-2 text-xs space-y-1">
+                    <li>Subir este archivo a <b>GitHub Pages</b>, <b>Netlify</b> o <b>Vercel</b> (Recomendado).</li>
+                    <li>O usar una extensión como "Live Server" en VS Code.</li>
+                </ul>
+            </div>
+
+            <p class="text-lg text-slate-600 mb-8" id="main-instruction">Escanea el código QR con tu celular para explorar los componentes internos en tu propio espacio.</p>
+            
+            <div class="bg-white p-4 rounded-2xl inline-block mb-6 shadow-inner border border-slate-100">
+                <div id="qrcode" class="p-2 bg-white"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
+                <div class="flex items-start space-x-3 p-4 bg-blue-50 rounded-xl border border-blue-100">
+                    <i data-lucide="smartphone" class="text-blue-600 mt-1 w-5 h-5"></i>
+                    <div>
+                        <p class="font-bold text-blue-900 text-sm">Usa tu navegador móvil</p>
+                        <p class="text-xs text-blue-700">Asegúrate de usar Chrome (Android) o Safari (iOS).</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-3 p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <i data-lucide="box" class="text-slate-600 mt-1 w-5 h-5"></i>
+                    <div>
+                        <p class="font-bold text-slate-900 text-sm">Visualización 3D</p>
+                        <p class="text-xs text-slate-600">Puedes rotar, ampliar y tocar piezas para aprender.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="openMobileMode()" class="mt-8 py-2 px-6 rounded-full bg-slate-100 text-slate-600 text-sm font-semibold hover:bg-slate-200 transition-all flex items-center mx-auto">
+                <i data-lucide="external-link" class="mr-2 w-4 h-4"></i> Abrir modo móvil en esta pantalla
+            </button>
+        </div>
+        <p class="mt-8 text-slate-400 text-xs uppercase tracking-widest font-bold">Recurso Educativo • Informática</p>
+    </div>
+
+    <!-- VISTA PARA MÓVIL (AR & Quiz) -->
+    <div id="mobile-view" class="hidden min-h-screen flex flex-col bg-white">
+        <header class="p-4 flex justify-between items-center bg-white border-b border-slate-100 z-10">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <i data-lucide="cpu" class="text-white w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-slate-800">PC-AR</span>
+            </div>
+            <button onclick="toggleQuiz()" class="bg-blue-600 text-white px-4 py-2 rounded-full text-xs font-bold shadow-md active:scale-95 transition-transform">
+                EXAMEN
+            </button>
+        </header>
+
+        <!-- Visor 3D -->
+        <div class="relative flex-1 bg-slate-50">
+            <model-viewer 
+                id="viewer"
+                src="https://modelviewer.dev/shared-assets/models/Astronaut.glb" 
+                ios-src="https://modelviewer.dev/shared-assets/models/Astronaut.usdz"
+                ar ar-modes="webxr scene-viewer quick-look" 
+                camera-controls touch-action="none"
+                shadow-intensity="1" 
+                auto-rotate
+                class="h-full w-full">
+                
+                <button slot="ar-button" class="absolute bottom-6 left-1/2 -translate-x-1/2 bg-blue-600 text-white px-8 py-4 rounded-full font-bold shadow-2xl flex items-center">
+                    <i data-lucide="view" class="mr-2"></i> VER EN MI ESPACIO (AR)
+                </button>
+
+                <div class="absolute top-4 left-4 bg-white/80 backdrop-blur p-2 rounded-lg text-[10px] text-slate-500 max-w-[150px] border border-white/50">
+                    <i data-lucide="info" class="inline w-3 h-3 mr-1"></i> Pellizca para zoom, arrastra para rotar.
+                </div>
+            </model-viewer>
+        </div>
+
+        <!-- Panel Informativo -->
+        <div class="glass-panel p-6 rounded-t-[2.5rem] shadow-2xl min-h-[40vh]">
+            <div id="empty-state">
+                <h2 class="text-2xl font-extrabold text-slate-800 mb-2">Partes de la PC</h2>
+                <p class="text-slate-500 text-sm mb-6">Selecciona un componente para ver su función técnica.</p>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="showPart('cpu')" class="p-4 bg-slate-50 rounded-2xl text-left border border-slate-100 active:bg-blue-50">
+                        <i data-lucide="processor" class="mb-2 text-blue-600 w-5 h-5"></i>
+                        <span class="block font-bold text-slate-700 text-sm text-center">CPU</span>
+                    </button>
+                    <button onclick="showPart('ram')" class="p-4 bg-slate-50 rounded-2xl text-left border border-slate-100 active:bg-blue-50">
+                        <i data-lucide="layers" class="mb-2 text-purple-600 w-5 h-5 text-center mx-auto"></i>
+                        <span class="block font-bold text-slate-700 text-sm text-center">RAM</span>
+                    </button>
+                    <button onclick="showPart('gpu')" class="p-4 bg-slate-50 rounded-2xl text-left border border-slate-100 active:bg-blue-50">
+                        <i data-lucide="monitor" class="mb-2 text-pink-600 w-5 h-5 text-center mx-auto"></i>
+                        <span class="block font-bold text-slate-700 text-sm text-center">GPU</span>
+                    </button>
+                    <button onclick="showPart('ssd')" class="p-4 bg-slate-50 rounded-2xl text-left border border-slate-100 active:bg-blue-50">
+                        <i data-lucide="database" class="mb-2 text-emerald-600 w-5 h-5 text-center mx-auto"></i>
+                        <span class="block font-bold text-slate-700 text-sm text-center">Almacén</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="detail-state" class="hidden animate-fade">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="part-name" class="text-3xl font-black text-slate-800 tracking-tight">Nombre</h2>
+                    <button onclick="resetInfo()" class="p-2 bg-slate-100 rounded-full text-slate-400"><i data-lucide="x"></i></button>
+                </div>
+                <p id="part-function" class="text-slate-600 mb-6 leading-relaxed">Función técnica detallada.</p>
+                <div class="grid grid-cols-1 gap-2 mb-6">
+                    <div class="flex items-center text-sm font-medium text-slate-700 bg-white p-3 rounded-xl border border-slate-100">
+                        <i data-lucide="check-circle" class="w-4 h-4 mr-3 text-blue-500"></i>
+                        <span id="part-feat1">Caract 1</span>
+                    </div>
+                    <div class="flex items-center text-sm font-medium text-slate-700 bg-white p-3 rounded-xl border border-slate-100">
+                        <i data-lucide="check-circle" class="w-4 h-4 mr-3 text-blue-500"></i>
+                        <span id="part-feat2">Caract 2</span>
+                    </div>
+                </div>
+                <div class="bg-blue-600 p-4 rounded-2xl text-white shadow-lg shadow-blue-200">
+                    <p class="text-[10px] font-black uppercase tracking-widest opacity-80 mb-1">Dato de interés</p>
+                    <p id="part-fact" class="text-sm font-medium">Curiosidad tecnológica.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Overlay -->
+        <div id="quiz-overlay" class="fixed inset-0 bg-slate-900 z-50 hidden flex flex-col p-6">
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-white font-bold">Evaluación</div>
+                <button onclick="toggleQuiz()" class="text-white/50"><i data-lucide="x"></i></button>
+            </div>
+            <div id="quiz-content" class="flex-1 flex flex-col justify-center">
+                <div class="bg-white rounded-3xl p-6 shadow-2xl">
+                    <div class="text-blue-600 text-xs font-black uppercase mb-2">Pregunta <span id="q-number">1</span>/8</div>
+                    <h3 id="q-text" class="text-xl font-bold text-slate-800 mb-8">Pregunta...</h3>
+                    <div id="q-options" class="space-y-3"></div>
+                </div>
+            </div>
+            <div id="quiz-result" class="hidden flex-1 flex flex-col items-center justify-center text-center">
+                <div class="w-20 h-20 bg-blue-500 rounded-3xl flex items-center justify-center mb-6 rotate-12">
+                    <i data-lucide="award" class="w-10 h-10 text-white"></i>
+                </div>
+                <h3 class="text-3xl font-black text-white mb-2">¡Terminado!</h3>
+                <p class="text-slate-400 mb-8">Has demostrado tus conocimientos.</p>
+                <div class="text-7xl font-black text-blue-400 mb-12"><span id="final-score">0</span><span class="text-2xl text-slate-600">/8</span></div>
+                <button onclick="restartQuiz()" class="w-full bg-white text-slate-900 py-4 rounded-2xl font-bold">REINTENTAR</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const hardwareData = {
+            cpu: { name: "Procesador (CPU)", function: "Ejecuta todas las instrucciones y cálculos del sistema.", features: ["Se mide en núcleos y GHz", "Suele requerir refrigeración activa"], fact: "¡El CPU de tu celular hoy es más potente que la NASA en 1969!" },
+            ram: { name: "Memoria RAM", function: "Memoria de corto plazo para procesos activos.", features: ["Es volátil (se borra sin luz)", "Permite la multitarea fluida"], fact: "RAM significa 'Random Access Memory' (Memoria de Acceso Aleatorio)." },
+            gpu: { name: "Tarjeta de Video", function: "Procesa exclusivamente imágenes y gráficos complejos.", features: ["Vital para renderizado y juegos", "Posee su propia memoria (VRAM)"], fact: "Las GPUs modernas pueden simular el comportamiento de la luz físicamente." },
+            ssd: { name: "Almacenamiento", function: "Guarda permanentemente tus archivos y programas.", features: ["Los SSD no tienen partes móviles", "Mucho más rápidos que los HDD"], fact: "Un SSD puede iniciar una computadora en menos de 8 segundos." }
+        };
+
+        const quizQuestions = [
+            { q: "¿Qué pieza ejecuta los cálculos principales?", a: ["CPU", "RAM", "Fuente", "Monitor"], c: 0 },
+            { q: "¿Dónde se guardan los archivos permanentemente?", a: ["RAM", "CPU", "Disco Duro / SSD", "GPU"], c: 2 },
+            { q: "¿Qué significa RAM?", a: ["Read All Memory", "Random Access Memory", "Real Action Mode", "Rapid Air Main"], c: 1 },
+            { q: "¿Para qué sirve la GPU?", a: ["Energía", "Sonido", "Gráficos", "Teclado"], c: 2 },
+            { q: "¿Qué sucede con la RAM al apagar la PC?", a: ["Se guarda", "Se borra", "Se calienta", "Se duplica"], c: 1 },
+            { q: "¿Cuál es más veloz?", a: ["HDD Mecánico", "SSD Sólido", "CD-ROM", "Disquete"], c: 1 },
+            { q: "¿Pieza donde se conectan todos los componentes?", a: ["Caja", "Placa Base", "Enchufe", "Ratón"], c: 1 },
+            { q: "La velocidad del CPU se mide en...", a: ["Litros", "Kilómetros", "Gigahertz (GHz)", "Píxeles"], c: 2 }
+        ];
+
+        let currentQuestion = 0, score = 0;
+
+        window.onload = () => {
+            lucide.createIcons();
+            const isLocal = window.location.protocol === 'file:';
+            if (isLocal) {
+                document.getElementById('local-file-warning').classList.remove('hidden');
+            }
+            detectDevice();
+            setupQR();
+        };
+
+        function detectDevice() {
+            const isAR = new URLSearchParams(window.location.search).get('ar') === '1';
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            if (isAR || isMobile) {
+                document.getElementById('mobile-view').classList.remove('hidden');
+                document.getElementById('pc-view').classList.add('hidden');
+            } else {
+                document.getElementById('pc-view').classList.remove('hidden');
+            }
+        }
+
+        function setupQR() {
+            const url = window.location.protocol === 'file:' ? 'https://google.com' : window.location.href.split('?')[0] + "?ar=1";
+            new QRCode(document.getElementById("qrcode"), { text: url, width: 180, height: 180, colorDark: "#0f172a", correctLevel: QRCode.CorrectLevel.H });
+        }
+
+        function openMobileMode() { window.location.href = window.location.href.split('?')[0] + "?ar=1"; }
+
+        function showPart(key) {
+            const d = hardwareData[key];
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('detail-state').classList.remove('hidden');
+            document.getElementById('part-name').innerText = d.name;
+            document.getElementById('part-function').innerText = d.function;
+            document.getElementById('part-feat1').innerText = d.features[0];
+            document.getElementById('part-feat2').innerText = d.features[1];
+            document.getElementById('part-fact').innerText = d.fact;
+        }
+
+        function resetInfo() {
+            document.getElementById('empty-state').classList.remove('hidden');
+            document.getElementById('detail-state').classList.add('hidden');
+        }
+
+        function toggleQuiz() { document.getElementById('quiz-overlay').classList.toggle('hidden'); if(currentQuestion === 0) loadQuestion(); }
+
+        function loadQuestion() {
+            const q = quizQuestions[currentQuestion];
+            document.getElementById('q-number').innerText = currentQuestion + 1;
+            document.getElementById('q-text').innerText = q.q;
+            const container = document.getElementById('q-options');
+            container.innerHTML = '';
+            q.a.forEach((opt, i) => {
+                const b = document.createElement('button');
+                b.className = "w-full text-left p-4 bg-slate-100 rounded-2xl font-bold text-slate-700 active:bg-blue-600 active:text-white transition-all";
+                b.innerText = opt;
+                b.onclick = () => { if(i === q.c) score++; if(++currentQuestion < quizQuestions.length) loadQuestion(); else showResults(); };
+                container.appendChild(b);
+            });
+        }
+
+        function showResults() {
+            document.getElementById('quiz-content').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0; score = 0;
+            document.getElementById('quiz-content').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            loadQuestion();
+        }
+    </script>
+</body>
+</html>
